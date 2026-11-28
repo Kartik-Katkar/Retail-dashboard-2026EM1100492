@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail 2024-2026 · Sales & Profitability Dashboard</title>
+<style>
+:root{
+  --page:#f4f3ef; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,.10);
+  --sales:#2a78d6; --profit:#eb6834; --loss:#d03b3b; --good:#006300;
+  --y24:#86b6ef; --y25:#2a78d6; --y26:#104281;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1380px;margin:0 auto;padding:22px 24px 28px}
+header h1{font-size:22px;font-weight:650;margin:0 0 2px;letter-spacing:-.01em}
+header p{margin:0;color:var(--ink2);font-size:13px}
+.filters{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin:16px 0 14px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.f label{display:block;font-size:11px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.chips{display:flex;gap:6px}
+.chip{border:1px solid var(--axis);background:var(--surface);color:var(--ink);border-radius:7px;padding:5px 12px;font:inherit;font-weight:550;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--y26);border-color:var(--y26);color:#fff}
+.chip:hover{border-color:var(--ink2)}
+select{font:inherit;padding:6px 28px 6px 10px;border:1px solid var(--axis);border-radius:7px;background:var(--surface);color:var(--ink);min-width:140px}
+.spacer{flex:1}
+.btn{border:1px solid var(--axis);background:var(--surface);border-radius:7px;padding:6px 12px;font:inherit;font-weight:550;cursor:pointer;color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--ink2);margin-bottom:2px}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+.kpi .d{font-size:12px;color:var(--ink2);margin-top:2px;min-height:17px}
+.kpi .d b{font-weight:650}.up{color:var(--good)}.dn{color:var(--loss)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px 10px;min-width:0}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}
+.card h2{margin:0;font-size:15px;font-weight:650;display:flex;gap:8px;align-items:baseline}
+.card h2 .q{font-size:11px;font-weight:650;color:var(--ink2);border:1px solid var(--axis);border-radius:5px;padding:0 6px}
+.card .sub{margin:3px 0 8px;color:var(--ink2);font-size:12.5px;min-height:19px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:0 0 4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend i.ln{height:3px;width:16px;border-radius:2px;vertical-align:3px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:inherit;fill:var(--ink2);font-size:11.5px}
+svg .t1{fill:var(--ink);font-weight:600}
+svg .hv{cursor:default}
+table.dt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+table.dt th,table.dt td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--grid)}
+table.dt th:first-child,table.dt td:first-child{text-align:left}
+table.dt th{color:var(--ink2);font-weight:600}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;border-radius:7px;padding:7px 10px;font-size:12px;line-height:1.4;max-width:260px;z-index:9;opacity:0;transition:opacity .08s}
+#tip b{font-weight:650}
+.notes{font-size:12.5px;color:var(--ink2)}
+.notes h3{margin:8px 0 3px;font-size:12px;color:var(--ink);text-transform:uppercase;letter-spacing:.05em}
+.notes ul{margin:0;padding-left:18px}.notes li{margin:2px 0}
+footer{margin-top:12px;color:var(--ink2);font-size:12px}
+@media(max-width:1000px){.c8,.c4,.c6{grid-column:span 12}.kpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1> Retail · Sales &amp; Profitability, 2024-2026</h1>
+  <p>Technology, Furniture and Office Supplies across five regions · all values in Indian rupees (₹), net of discount · source: cleaned &amp; integrated order file (1,310 orders)</p>
+</header>
+
+<div class="filters" role="group" aria-label="Filters">
+  <div class="f"><label>Year</label><div class="chips" id="fYear"></div></div>
+  <div class="f"><label for="fRegion">Region</label><select id="fRegion"></select></div>
+  <div class="f"><label for="fCat">Category</label><select id="fCat"></select></div>
+  <div class="f"><label for="fSeg">Customer segment</label><select id="fSeg"></select></div>
+  <div class="spacer"></div>
+  <button class="btn" id="reset">Reset filters</button>
+  <button class="btn" id="tbl" aria-pressed="false">Table view</button>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="grid">
+  <section class="card c8"><h2><span class="q">Q1</span>Sales by month</h2><p class="sub" id="s1"></p><div class="legend" id="l1"></div><div id="c1"></div></section>
+  <section class="card c4"><h2><span class="q">Q1</span>Annual sales and profit</h2><p class="sub" id="s1b"></p><div class="legend"><span><i style="background:var(--sales)"></i>Net sales</span><span><i style="background:var(--profit)"></i>Profit</span></div><div id="c1b"></div></section>
+
+  <section class="card c6"><h2><span class="q">Q2</span>Sales and profit by region</h2><p class="sub" id="s2"></p><div class="legend"><span><i style="background:var(--sales)"></i>Net sales</span><span><i style="background:var(--profit)"></i>Profit</span></div><div id="c2"></div><h2 style="margin-top:14px;font-size:13.5px">Net sales by year, by region</h2><p class="sub" id="s2b"></p><div class="legend" id="l2b"></div><div id="c2b"></div></section>
+  <section class="card c6"><h2><span class="q">Q3</span>Sales and profit by subcategory</h2><p class="sub" id="s3"></p><div class="legend"><span><i style="background:var(--sales)"></i>Net sales</span><span><i style="background:var(--profit)"></i>Profit</span></div><div id="c3"></div></section>
+
+  <section class="card c6"><h2><span class="q">Q4</span>Profit margin by discount level</h2><p class="sub" id="s4"></p><div class="legend"><span><i style="background:var(--profit)"></i>Profit margin</span><span><i style="background:var(--loss)"></i>Loss-making band</span></div><div id="c4"></div></section>
+  <section class="card c6"><h2><span class="q">Q4</span>Every order: discount vs. margin</h2><p class="sub" id="s4b"></p><div class="legend"><span><i style="background:var(--profit);opacity:.6;border-radius:50%"></i>Order</span><span><i style="background:var(--loss);border-radius:50%"></i>Loss-making order</span><span><i class="ln" style="background:var(--ink)"></i>Average at each discount level</span></div><div id="c4b"></div></section>
+
+  <section class="card c6"><h2>Customer segments</h2><p class="sub" id="s5"></p><div class="legend"><span><i style="background:var(--sales)"></i>Net sales</span><span><i style="background:var(--profit)"></i>Profit</span></div><div id="c5"></div></section>
+  <section class="card c6 notes"><h2>How to read this dashboard</h2>
+    <h3>Measures</h3>
+    <ul><li><b>Net sales</b> = Qty × Unit price × (1 − Discount). <b>Profit</b> = Net sales − Qty × Unit cost − Shipping.</li>
+    <li><b>Margin</b> = Profit ÷ Net sales. <b>Avg discount</b> is weighted by list value.</li>
+    <li>Colour is fixed: <span style="color:var(--sales);font-weight:700">blue = sales</span>, <span style="color:var(--profit);font-weight:700">orange = profit</span>, <span style="color:var(--loss);font-weight:700">red = loss</span>. Years use light → dark blue.</li></ul>
+    <h3>Data preparation (summary)</h3>
+    <ul><li>3 annual files appended (1,316 rows); 6 exact duplicate orders removed → 1,310.</li>
+    <li>Category typos in product master fixed (Tech, Office Suply, Office Suppllies). 0 unmatched keys.</li>
+    <li>1 mis-keyed Monitor price (₹55,564 vs ≈ ₹12,600) corrected and flagged; loss-making orders and high discounts <b>kept</b>.</li></ul>
+    <h3>Caveats</h3>
+    <ul><li>2026 contains dates up to 28-Dec-2026, after the preparation date; treated as supplied.</li>
+    <li>Unit cost is a single fixed value per product, so margin gains partly reflect list-price rises.</li></ul>
+  </section>
+</div>
+<footer>Individual assignment · Data Visualization and Storytelling, BITS Pilani Digital · hover any mark for exact values · use “Table view” for the underlying numbers.</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const DATA = /*DATA*/[];
+const C={sales:'#2a78d6',profit:'#eb6834',loss:'#d03b3b',yr:{2024:'#86b6ef',2025:'#2a78d6',2026:'#104281'},ink:'#0b0b0b',ink2:'#52514e',grid:'#e1e0d9',axis:'#c3c2b7',surface:'#fcfcfb'};
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const state={years:new Set([2024,2025,2026]),rg:'All',ct:'All',sg:'All',table:false};
+const uniq=k=>[...new Set(DATA.map(r=>r[k]))].sort();
+/* ---------- helpers ---------- */
+const sum=(a,f)=>{let s=0;for(const r of a)s+=r[f];return s};
+const group=(a,k)=>{const m=new Map();for(const r of a){const x=typeof k==='function'?k(r):r[k];if(!m.has(x))m.set(x,[]);m.get(x).push(r)}return m};
+const st=a=>{const s=sum(a,'s'),p=sum(a,'p'),g=sum(a,'g'),d=sum(a,'d');return{n:a.length,s,p,g,d,m:s?p/s:0,ad:g?d/g:0,aov:a.length?s/a.length:0,loss:a.filter(r=>r.p<0).length}};
+const money=v=>{const a=Math.abs(v),sg=v<0?'−':'';return a>=1e6?sg+'₹'+(a/1e6).toFixed(2)+'M':a>=1e3?sg+'₹'+(a/1e3).toFixed(a>=1e5?0:1)+'K':sg+'₹'+Math.round(a)};
+const moneyAx=v=>v===0?'0':(v>=1e6?(v/1e6).toFixed(v%1e6?1:0)+'M':v>=1e3?(v/1e3)+'K':v);
+const pct=(v,d=1)=>(v<0?'−':'')+Math.abs(v*100).toFixed(d)+'%';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+function nice(max,n=4){if(max<=0)return{max:1,ticks:[0,1]};const raw=max/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*mag;const t=[];for(let v=0;v<=max+st*.999;v+=st)t.push(+v.toFixed(6));return{max:t[t.length-1],ticks:t}}
+const rows=()=>DATA.filter(r=>state.years.has(r.y)&&(state.rg==='All'||r.rg===state.rg)&&(state.ct==='All'||r.ct===state.ct)&&(state.sg==='All'||r.sg===state.sg));
+const tipAttr=h=>`data-tip="${esc(h)}"`;
+const bar=(x,y,w,h,fill,tip,horiz=true)=>{ // 4px rounded data end, square at baseline
+  if(h<=0&&horiz||w<=0&&!horiz)return '';
+  const r=Math.min(4,horiz?w/2:h/2);
+  const d=horiz?`M${x},${y}h${w-r}a${r},${r} 0 0 1 ${r},${r}v${h-2*r}a${r},${r} 0 0 1 -${r},${r}h-${w-r}z`
+               :`M${x},${y+h}v${-(h-r)}a${r},${r} 0 0 1 ${r},${-r}h${w-2*r}a${r},${r} 0 0 1 ${r},${r}v${h-r}z`;
+  return `<path class="hv" d="${d}" fill="${fill}" ${tipAttr(tip)}/>`};
+const emptyMsg=(w,h)=>`<svg viewBox="0 0 ${w} ${h}"><text x="${w/2}" y="${h/2}" text-anchor="middle">No orders match the current filters</text></svg>`;
+const tableHTML=(head,body)=>`<table class="dt"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const put=(id,o)=>{document.getElementById(id).innerHTML=state.table?o.table:o.svg};
+
+/* ---------- KPI ---------- */
+function kpis(a){
+  const s=st(a);const ys=[...state.years];const prevY=ys.length===1?ys[0]-1:null;
+  let p=null;if(prevY&&DATA.some(r=>r.y===prevY)){p=st(DATA.filter(r=>r.y===prevY&&(state.rg==='All'||r.rg===state.rg)&&(state.ct==='All'||r.ct===state.ct)&&(state.sg==='All'||r.sg===state.sg)))}
+  const dl=(cur,prv,kind,goodUp=true)=>{if(!p||!prv)return `<span>${ys.length===1?'no prior year':'all selected years'}</span>`;
+    let t,v;if(kind==='pp'){v=(cur-prv)*100;t=(v>=0?'▲ ':'▼ ')+Math.abs(v).toFixed(1)+' pts'}else{v=(cur/prv-1);t=(v>=0?'▲ ':'▼ ')+Math.abs(v*100).toFixed(1)+'%'}
+    const good=(v>=0)===goodUp;return `<b class="${good?'up':'dn'}">${t}</b> vs ${prevY}`};
+  const T=[['Net sales',money(s.s),dl(s.s,p&&p.s)],['Profit',money(s.p),dl(s.p,p&&p.p)],['Profit margin',pct(s.m),dl(s.m,p&&p.m,'pp')],
+           ['Orders',s.n.toLocaleString('en-IN'),dl(s.n,p&&p.n)],['Avg order value',money(s.aov),dl(s.aov,p&&p.aov)],['Avg discount',pct(s.ad),dl(s.ad,p&&p.ad,'pp',false)]];
+  document.getElementById('kpis').innerHTML=T.map(t=>`<div class="kpi"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="d">${t[2]}</div></div>`).join('')}
+
+/* ---------- Q1 monthly lines ---------- */
+function c1(a){
+  const W=860,H=300,m={l:58,r:60,t:12,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const ys=[...state.years].sort();document.getElementById('l1').innerHTML=ys.length>1?ys.map(y=>`<span><i class="ln" style="background:${C.yr[y]}"></i>${y}</span>`).join(''):'';
+  if(!a.length){put('c1',{svg:emptyMsg(W,H),table:''});return}
+  const series=ys.map(y=>{const g=group(a.filter(r=>r.y===y),'mo');return{y,v:Array.from({length:12},(_,i)=>sum(g.get(i+1)||[],'s'))}});
+  const sc=nice(Math.max(...series.flatMap(s=>s.v)));const X=i=>m.l+iw*(i+.5)/12,Y=v=>m.t+ih*(1-v/sc.max);
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly net sales by year">`;
+  o+=`<rect x="${m.l+iw*9/12}" y="${m.t}" width="${iw*3/12}" height="${ih}" fill="#0b0b0b" opacity=".035"/><text x="${m.l+iw*10.5/12}" y="${m.t+12}" text-anchor="middle">Q4 · peak season</text>`;
+  sc.ticks.forEach(t=>o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${C.grid}"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${t?'₹'+moneyAx(t):'0'}</text>`);
+  o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.axis}"/>`;
+  MONTHS.forEach((mm,i)=>o+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${mm}</text>`);
+  series.forEach(s=>{const pts=s.v.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
+    o+=`<polyline points="${pts}" fill="none" stroke="${C.yr[s.y]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    o+=`<circle cx="${X(11)}" cy="${Y(s.v[11])}" r="4" fill="${C.yr[s.y]}" stroke="${C.surface}" stroke-width="2"/>`;
+    if(ys.length>0)o+=`<text x="${X(11)+10}" y="${Y(s.v[11])+4}" class="t1">${s.y}</text>`});
+  o+=`<line id="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="${C.ink2}" stroke-width="1" opacity="0"/><g id="xd"></g>`;
+  o+=`<rect id="xo" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  const rowsT=MONTHS.map((mm,i)=>[mm,...series.map(s=>money(s.v[i]))]);
+  put('c1',{svg:o,table:tableHTML(['Month',...ys],rowsT)});
+  const ov=document.getElementById('xo');if(ov){ov.onmousemove=e=>{const bb=ov.getBoundingClientRect();const i=Math.max(0,Math.min(11,Math.floor((e.clientX-bb.left)/bb.width*12)));
+      const xh=document.getElementById('xh');xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.setAttribute('opacity',1);
+      document.getElementById('xd').innerHTML=series.map(s=>`<circle cx="${X(i)}" cy="${Y(s.v[i])}" r="4.5" fill="${C.yr[s.y]}" stroke="${C.surface}" stroke-width="2"/>`).join('');
+      showTip(e,`<b>${MONTHS[i]}</b><br>`+series.map(s=>`${s.y}: ${money(s.v[i])}`).join('<br>'))};
+    ov.onmouseleave=()=>{document.getElementById('xh').setAttribute('opacity',0);document.getElementById('xd').innerHTML='';hideTip()}}
+  // subtitle: peak/weak quarter
+  const peaks=ys.map(y=>{const q=[0,0,0,0];a.filter(r=>r.y===y).forEach(r=>q[Math.floor((r.mo-1)/3)]+=r.s);return{y,hi:q.indexOf(Math.max(...q))+1,lo:q.indexOf(Math.min(...q))+1,sh:Math.max(...q)/sum(a.filter(r=>r.y===y),'s')}});
+  const sameHi=peaks.every(p=>p.hi===peaks[0].hi),sameLo=peaks.every(p=>p.lo===peaks[0].lo);
+  document.getElementById('s1').textContent=ys.length?`Q${peaks[0].hi} is ${sameHi?'the strongest quarter in every year shown':'the strongest quarter in '+peaks[0].y}` +(sameHi?` (${peaks.map(p=>pct(p.sh,0)).join(' / ')} of annual sales)`:'')+`; Q${peaks[0].lo} ${sameLo?'is the weakest in every year':'is weakest in '+peaks[0].y}.`:'';
+}
+/* ---------- Q1 annual columns ---------- */
+function c1b(a){
+  const W=420,H=300,m={l:12,r:12,t:14,b:96};const ys=[...state.years].sort();
+  if(!a.length){put('c1b',{svg:emptyMsg(W,H),table:''});return}
+  const S=ys.map(y=>({y,...st(a.filter(r=>r.y===y))}));const mx=Math.max(...S.map(s=>s.s));const ih=H-m.t-m.b,bw=24,gap=2;
+  const slot=(W-m.l-m.r)/ys.length;let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Annual net sales and profit">`;
+  o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="${C.axis}"/>`;
+  S.forEach((s,i)=>{const cx=m.l+slot*(i+.5),hs=ih*s.s/mx,hp=ih*s.p/mx;
+    o+=bar(cx-bw-gap/2,m.t+ih-hs,bw,hs,C.sales,`<b>${s.y}</b><br>Net sales ${money(s.s)}<br>${s.n} orders`,false)+bar(cx+gap/2,m.t+ih-hp,bw,hp,C.profit,`<b>${s.y}</b><br>Profit ${money(s.p)}<br>Margin ${pct(s.m)}`,false);
+    o+=`<text x="${cx}" y="${m.t+ih+18}" text-anchor="middle" class="t1" style="font-size:13px">${s.y}</text>`;
+    o+=`<circle cx="${cx-38}" cy="${m.t+ih+32}" r="4" fill="${C.sales}"/><text x="${cx-30}" y="${m.t+ih+36}" class="t1">${money(s.s)}</text>`;
+    o+=`<circle cx="${cx-38}" cy="${m.t+ih+49}" r="4" fill="${C.profit}"/><text x="${cx-30}" y="${m.t+ih+53}" class="t1">${money(s.p)}</text>`;
+    o+=`<text x="${cx}" y="${m.t+ih+71}" text-anchor="middle">margin ${pct(s.m)}</text><text x="${cx}" y="${m.t+ih+86}" text-anchor="middle">${s.n} orders</text>`});
+  o+='</svg>';put('c1b',{svg:o,table:tableHTML(['Year','Net sales','Profit','Margin','Orders'],S.map(s=>[s.y,money(s.s),money(s.p),pct(s.m),s.n]))});
+  document.getElementById('s1b').textContent=S.length>1?`Sales ${pct(S[S.length-1].s/S[0].s-1,0).replace('−','−')} and margin ${pct(S[0].m)} → ${pct(S[S.length-1].m)} from ${S[0].y} to ${S[S.length-1].y}.`:'Select two or more years to see the change.';
+}
+/* ---------- paired horizontal bars ---------- */
+function pairBars(id,groups,W,opts){ // groups: [{head?,items:[{name,s,p,m,n}]}]
+  const rowH=opts.rowH,bh=opts.bh||14,gap=2,top=6,hh=opts.headH||0,mR=150;const nameW=opts.nameW;
+  const items=groups.flatMap(g=>g.items);const mx=Math.max(...items.map(i=>Math.max(i.s,i.p,0)),1);
+  const x0=nameW,iw=W-nameW-mR;let y=top,o='';let H=top;
+  groups.forEach(g=>{H+=(g.head?hh:0)+g.items.length*rowH});H+=34;
+  o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opts.aria}">`;
+  o+=`<text x="${W-2}" y="${top+8}" text-anchor="end" class="t1" style="font-size:11px">Profit margin</text>`;
+  const gx=nice(mx,4);const sx=v=>x0+iw*v/mx;
+  gx.ticks.filter(t=>t<=mx*1.001).forEach(t=>{o+=`<line x1="${sx(t)}" x2="${sx(t)}" y1="${top+14}" y2="${H-30}" stroke="${C.grid}"/><text x="${sx(t)}" y="${H-12}" text-anchor="middle">${moneyAx(t)}</text>`});
+  o+=`<line x1="${x0}" x2="${x0}" y1="${top+14}" y2="${H-30}" stroke="${C.axis}"/>`;
+  y=top+14;
+  groups.forEach(g=>{if(g.head){o+=`<text x="0" y="${y+19}" class="t1" style="font-size:12.5px">${g.head}</text>`;y+=hh}
+    g.items.forEach(it=>{const cy=y+rowH/2;
+      o+=`<text x="${g.head?10:0}" y="${cy+4}" class="t1" style="font-weight:550">${it.name}</text>`;
+      const ws=iw*it.s/mx,wp=iw*Math.max(it.p,0)/mx;
+      o+=bar(x0,cy-bh-gap/2,Math.max(ws,1.5),bh,C.sales,`<b>${it.name}</b><br>Net sales ${money(it.s)}<br>${it.n} orders`)+bar(x0,cy+gap/2,Math.max(wp,1.5),bh,it.p<0?C.loss:C.profit,`<b>${it.name}</b><br>Profit ${money(it.p)}<br>Margin ${pct(it.m)}<br>${it.loss} loss-making orders`);
+      o+=`<text x="${x0+Math.max(ws,1.5)+6}" y="${cy-gap/2-2}" style="font-size:11px">${money(it.s)}</text><text x="${x0+Math.max(wp,1.5)+6}" y="${cy+bh+gap/2-2}" style="font-size:11px">${money(it.p)}</text>`;
+      o+=`<text x="${W-2}" y="${cy+4}" text-anchor="end" class="t1" style="font-size:13px">${pct(it.m)}</text>`;
+      y+=rowH});});
+  return o+'</svg>'}
+/* ---------- Q2 region ---------- */
+function c2(a){
+  if(!a.length){put('c2',{svg:emptyMsg(600,300),table:''});return}
+  const items=[...group(a,'rg')].map(([k,v])=>({name:k,...st(v)})).sort((x,y)=>y.s-x.s);
+  const svg=pairBars('c2',[{items}],600,{rowH:50,nameW:62,aria:'Net sales and profit by region'});
+  put('c2',{svg,table:tableHTML(['Region','Net sales','Profit','Margin','Orders','Avg discount'],items.map(i=>[i.name,money(i.s),money(i.p),pct(i.m),i.n,pct(i.ad)]))});
+  const hi=[...items].sort((x,y)=>y.m-x.m)[0],hp=[...items].sort((x,y)=>y.p-x.p)[0];
+  document.getElementById('s2').textContent=`Highest sales: ${items[0].name}; highest profit: ${hp.name}; best margin: ${hi.name} (${pct(hi.m)}); lowest sales: ${items[items.length-1].name}.`}
+function c2b(a){
+  const W=600,m={l:62,r:70,t:6,b:26},rh=34;const ys=[...state.years].sort();
+  if(!a.length){put('c2b',{svg:'',table:''});document.getElementById('s2b').textContent='';return}
+  const regs=[...group(a,'rg')].map(([k,v])=>({k,s:sum(v,'s')})).sort((x,y)=>y.s-x.s).map(x=>x.k);
+  const data=regs.map(r=>({r,v:ys.map(y=>sum(a.filter(x=>x.rg===r&&x.y===y),'s'))}));
+  const mx=Math.max(...data.flatMap(d=>d.v),1),sc=nice(mx,3),H=m.t+rh*regs.length+m.b,iw=W-m.l-m.r,X=v=>m.l+iw*v/sc.max;
+  document.getElementById('l2b').innerHTML=ys.length>1?ys.map(y=>`<span><i style="background:${C.yr[y]};border-radius:50%"></i>${y}</span>`).join(''):'';
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Net sales by region and year">`;
+  sc.ticks.forEach(t=>o+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="${C.grid}"/><text x="${X(t)}" y="${H-8}" text-anchor="middle">${t?'₹'+moneyAx(t):'0'}</text>`);
+  o+=`<text x="${W-2}" y="${m.t+8}" text-anchor="end" class="t1" style="font-size:11px">${ys.length>1?'Change, '+ys[0]+'→'+ys[ys.length-1]:''}</text>`;
+  data.forEach((d,i)=>{const cy=m.t+rh*i+rh/2+6;
+    o+=`<text x="0" y="${cy+4}" class="t1" style="font-weight:550">${d.r}</text>`;
+    if(ys.length>1)o+=`<line x1="${X(Math.min(...d.v))}" x2="${X(Math.max(...d.v))}" y1="${cy}" y2="${cy}" stroke="${C.axis}" stroke-width="2"/>`;
+    d.v.forEach((v,j)=>o+=`<circle class="hv" cx="${X(v)}" cy="${cy}" r="5" fill="${C.yr[ys[j]]}" stroke="${C.surface}" stroke-width="2" ${tipAttr(`<b>${d.r} · ${ys[j]}</b><br>Net sales ${money(v)}`)}/>`);
+    if(ys.length>1){const ch=d.v[0]?d.v[d.v.length-1]/d.v[0]-1:0;o+=`<text x="${W-2}" y="${cy+4}" text-anchor="end" class="t1" style="font-size:12.5px;${ch<0?'fill:#d03b3b':''}">${ch<0?'▼ ':'▲ '}${Math.abs(ch*100).toFixed(0)}%</text>`}});
+  o+='</svg>';put('c2b',{svg:o,table:tableHTML(['Region',...ys],data.map(d=>[d.r,...d.v.map(money)]))});
+  const dn=data.filter(d=>ys.length>1&&d.v[d.v.length-1]<d.v[0]);
+  document.getElementById('s2b').textContent=ys.length>1?(dn.length?`Sales fell in ${dn.map(d=>d.r).join(' and ')} between ${ys[0]} and ${ys[ys.length-1]}.`:'Every region grew over the period shown.'):'Select two or more years to compare.'}
+/* ---------- Q3 subcategory ---------- */
+function c3(a){
+  if(!a.length){put('c3',{svg:emptyMsg(600,300),table:''});return}
+  const cats=[...group(a,'ct')].map(([k,v])=>({k,s:sum(v,'s'),v})).sort((x,y)=>y.s-x.s);
+  const groups=cats.map(c=>({head:`${c.k} · ${pct(c.s/sum(a,'s'),0)} of sales`,items:[...group(c.v,'sc')].map(([k,v])=>({name:k,...st(v)})).sort((x,y)=>y.s-x.s)}));
+  const svg=pairBars('c3',groups,600,{rowH:34,headH:32,bh:13,nameW:92,aria:'Net sales and profit by subcategory'});
+  const all=groups.flatMap(g=>g.items.map(i=>({cat:g.head.split(' · ')[0],...i})));
+  put('c3',{svg,table:tableHTML(['Category','Subcategory','Net sales','Profit','Margin','Share of profit'],all.map(i=>[i.cat,i.name,money(i.s),money(i.p),pct(i.m),pct(i.p/sum(a,'p'))]))});
+  const top=[...all].sort((x,y)=>y.p-x.p)[0],lo=[...all].sort((x,y)=>x.p-y.p)[0];
+  document.getElementById('s3').textContent=`Most profit: ${top.name} (${pct(top.p/sum(a,'p'),0)} of total); least: ${lo.name} (${pct(lo.p/sum(a,'p'),1)}).`}
+/* ---------- Q4 band columns ---------- */
+const BANDS=['0%','1-10%','11-20%','>20%'],BL={'0%':'No discount','1-10%':'1–10%','11-20%':'11–20%','>20%':'Over 20%'};
+function c4(a){
+  const W=600,H=320,m={l:46,r:12,t:20,b:62};
+  if(!a.length){put('c4',{svg:emptyMsg(W,H),table:''});return}
+  const g=group(a,'db');const S=BANDS.map(b=>({b,...st(g.get(b)||[])}));
+  const lo=Math.min(-.04,...S.map(s=>s.m)),hi=Math.max(.3,...S.map(s=>s.m));const ih=H-m.t-m.b;const Y=v=>m.t+ih*(hi-v)/(hi-lo);
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Profit margin by discount band">`;
+  for(let t=Math.ceil(lo/.05)*.05;t<=hi+1e-9;t+=.05){o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${C.grid}"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${(Math.round(t*100))}%</text>`}
+  o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.ink2}"/>`;
+  const slot=(W-m.l-m.r)/4,bw=28;
+  S.forEach((s,i)=>{const cx=m.l+slot*(i+.5);const neg=s.m<0;const y0=Y(0),y1=Y(s.m);
+    if(s.n){o+=bar(cx-bw/2,Math.min(y0,y1),bw,Math.abs(y1-y0),neg?C.loss:C.profit,`<b>${BL[s.b]} discount</b><br>Margin ${pct(s.m)}<br>Net sales ${money(s.s)} · Profit ${money(s.p)}<br>${s.n} orders, ${s.loss} loss-making (${pct(s.loss/s.n,0)})`,false);}
+    o+=`<text x="${cx}" y="${neg?y1+16:y1-7}" text-anchor="middle" class="t1" style="font-size:13px">${s.n?pct(s.m):'–'}</text>`;
+    o+=`<text x="${cx}" y="${H-m.b+18}" text-anchor="middle" class="t1">${BL[s.b]}</text><text x="${cx}" y="${H-m.b+35}" text-anchor="middle">${s.n} orders</text><text x="${cx}" y="${H-m.b+50}" text-anchor="middle">${s.n?pct(s.loss/s.n,0)+' loss-making':''}</text>`});
+  o+='</svg>';
+  put('c4',{svg:o,table:tableHTML(['Discount','Orders','Net sales','Profit','Margin','Loss-making orders'],S.map(s=>[BL[s.b],s.n,money(s.s),money(s.p),pct(s.m),s.loss+' ('+(s.n?pct(s.loss/s.n,0):'–')+')']))});
+  const have=S.filter(s=>s.n);document.getElementById('s4').textContent=have.length>1?`Margin is ${pct(have[0].m)} at ${BL[have[0].b].toLowerCase()} discount vs ${pct(have[have.length-1].m)} at ${BL[have[have.length-1].b].toLowerCase()}.`:'';}
+/* ---------- Q4 scatter ---------- */
+function c4b(a){
+  const W=600,H=320,m={l:62,r:14,t:14,b:44};
+  if(!a.length){put('c4b',{svg:emptyMsg(W,H),table:''});return}
+  const lo=-.6,hi=.5;const ih=H-m.t-m.b,iw=W-m.l-m.r;const X=v=>m.l+iw*(v/.36),Y=v=>m.t+ih*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Order-level discount versus profit margin">`;
+  for(let t=-.6;t<=.5001;t+=.2)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${C.grid}"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${Math.round(t*100)}%</text>`;
+  o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.ink2}"/>`;
+  for(let t=0;t<=.35001;t+=.05)o+=`<text x="${X(t)}" y="${H-m.b+16}" text-anchor="middle">${Math.round(t*100)}%</text>`;
+  o+=`<text x="${m.l+iw/2}" y="${H-6}" text-anchor="middle" class="t1">Discount given</text><text transform="translate(14 ${m.t+ih/2}) rotate(-90)" text-anchor="middle" class="t1">Order profit margin</text>`;
+  a.forEach(r=>{const l=r.p<0;o+=`<circle class="hv" cx="${X(r.dp)}" cy="${Y(r.m)}" r="${l?3.6:3}" fill="${l?C.loss:C.profit}" opacity="${l?.85:.32}" ${tipAttr(`<b>${r.id}</b> · ${r.pn}<br>${r.rg} · ${r.y}<br>Discount ${pct(r.dp,0)} · Margin ${pct(r.m)}<br>Net sales ${money(r.s)}`)}/>`});
+  const lv=[...group(a,'dp')].map(([k,v])=>({d:+k,m:sum(v,'p')/sum(v,'s'),n:v.length})).sort((x,y)=>x.d-y.d).filter(x=>x.n>=3);
+  o+=`<polyline points="${lv.map(l=>`${X(l.d)},${Y(l.m)}`).join(' ')}" fill="none" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  lv.forEach(l=>o+=`<circle class="hv" cx="${X(l.d)}" cy="${Y(l.m)}" r="4" fill="${C.ink}" stroke="${C.surface}" stroke-width="2" ${tipAttr(`<b>${pct(l.d,0)} discount</b><br>Average margin ${pct(l.m)}<br>${l.n} orders`)}/>`);
+  o+='</svg>';
+  const mx=a.reduce((s,r)=>s+r.dp,0)/a.length;const ds=a.map(r=>r.dp),qs=a.map(r=>r.q);
+  const rank=v=>{const idx=v.map((x,i)=>[x,i]).sort((p,q)=>p[0]-q[0]);const r=Array(v.length);let i=0;while(i<idx.length){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const av=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=av;i=j+1}return r};
+  const sp=(x,y)=>{const rx=rank(x),ry=rank(y),n=x.length,mx=rx.reduce((s,v)=>s+v,0)/n,my=ry.reduce((s,v)=>s+v,0)/n;let c=0,a1=0,b1=0;for(let i=0;i<n;i++){c+=(rx[i]-mx)*(ry[i]-my);a1+=(rx[i]-mx)**2;b1+=(ry[i]-my)**2}return c/Math.sqrt(a1*b1)};
+  const rm=sp(ds,a.map(r=>r.m)),rq=sp(ds,qs),rs=sp(ds,a.map(r=>r.s));
+  put('c4b',{svg:o,table:tableHTML(['Discount','Orders','Average margin'],lv.map(l=>[pct(l.d,0),l.n,pct(l.m)]))});
+  document.getElementById('s4b').textContent=`Rank correlation (−1 to +1) with discount: margin ${rm.toFixed(2).replace('-','−')}, order quantity ${rq.toFixed(2).replace('-','−')}, order value ${rs.toFixed(2).replace('-','−')}${rm<-.2&&Math.abs(rq)<.2?' — deeper discounts go with thinner margins but not with bigger orders.':''}`}
+/* ---------- segments ---------- */
+function c5(a){
+  if(!a.length){put('c5',{svg:emptyMsg(600,200),table:''});return}
+  const items=[...group(a,'sg')].map(([k,v])=>({name:k,...st(v)})).sort((x,y)=>y.s-x.s);
+  const svg=pairBars('c5',[{items}],600,{rowH:50,nameW:104,aria:'Net sales and profit by customer segment'});
+  put('c5',{svg,table:tableHTML(['Segment','Net sales','Profit','Margin','Orders'],items.map(i=>[i.name,money(i.s),money(i.p),pct(i.m),i.n]))});
+  document.getElementById('s5').textContent=`${items[0].name} buys the most (${pct(items[0].s/sum(a,'s'),0)} of sales); lowest margin: ${[...items].sort((x,y)=>x.m-y.m)[0].name} (${pct([...items].sort((x,y)=>x.m-y.m)[0].m)}).`}
+
+/* ---------- tooltip ---------- */
+const tip=document.getElementById('tip');
+function showTip(e,h){tip.innerHTML=h;tip.style.opacity=1;const w=tip.offsetWidth;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hideTip(){tip.style.opacity=0}
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t)showTip(e,t.getAttribute('data-tip'));else if(!e.target.closest('#xo'))hideTip()});
+
+/* ---------- init ---------- */
+function render(){const a=rows();kpis(a);c1(a);c1b(a);c2(a);c2b(a);c3(a);c4(a);c4b(a);c5(a);
+  document.querySelectorAll('#fYear .chip').forEach(c=>c.setAttribute('aria-pressed',state.years.has(+c.dataset.y)))}
+function opts(id,key,label){const s=document.getElementById(id);s.innerHTML=`<option>All</option>`+uniq(key).map(v=>`<option>${v}</option>`).join('');s.onchange=()=>{state[key]=s.value;render()}}
+document.getElementById('fYear').innerHTML=[2024,2025,2026].map(y=>`<button class="chip" data-y="${y}" aria-pressed="true">${y}</button>`).join('');
+document.querySelectorAll('#fYear .chip').forEach(c=>c.onclick=()=>{const y=+c.dataset.y;if(state.years.has(y)){if(state.years.size>1)state.years.delete(y)}else state.years.add(y);render()});
+opts('fRegion','rg');opts('fCat','ct');opts('fSeg','sg');
+document.getElementById('reset').onclick=()=>{state.years=new Set([2024,2025,2026]);state.rg=state.ct=state.sg='All';['fRegion','fCat','fSeg'].forEach(i=>document.getElementById(i).value='All');render()};
+document.getElementById('tbl').onclick=e=>{state.table=!state.table;e.currentTarget.setAttribute('aria-pressed',state.table);render()};
+render();
+</script>
+</body>
+</html>
