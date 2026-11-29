@@ -97,9 +97,8 @@ footer{margin-top:12px;color:var(--ink2);font-size:12px}
     <h3>Data preparation (summary)</h3>
     <ul><li>3 annual files appended (1,316 rows); 6 exact duplicate orders removed → 1,310.</li>
     <li>Category typos in product master fixed (Tech, Office Suply, Office Suppllies). 0 unmatched keys.</li>
-    <li>1 mis-keyed Monitor price (₹55,564 vs ≈ ₹12,600) corrected and flagged; loss-making orders and high discounts <b>kept</b>.</li></ul>
     <h3>Caveats</h3>
-    <ul><li>2026 contains dates up to 28-Dec-2026, after the preparation date; treated as supplied.</li>
+    <ul><li>2026 contains dates up to 28-Dec-2026, after the preparation date, treated as supplied.</li>
     <li>Unit cost is a single fixed value per product, so margin gains partly reflect list-price rises.</li></ul>
   </section>
 </div>
@@ -219,7 +218,7 @@ function c2(a){
   const svg=pairBars('c2',[{items}],600,{rowH:50,nameW:62,aria:'Net sales and profit by region'});
   put('c2',{svg,table:tableHTML(['Region','Net sales','Profit','Margin','Orders','Avg discount'],items.map(i=>[i.name,money(i.s),money(i.p),pct(i.m),i.n,pct(i.ad)]))});
   const hi=[...items].sort((x,y)=>y.m-x.m)[0],hp=[...items].sort((x,y)=>y.p-x.p)[0];
-  document.getElementById('s2').textContent=`Highest sales: ${items[0].name}; highest profit: ${hp.name}; best margin: ${hi.name} (${pct(hi.m)}); lowest sales: ${items[items.length-1].name}.`}
+  document.getElementById('s2').textContent=`Highest sales: ${items[0].name}; highest profit: ${hp.name}; best margin: ${hi.name} (${pct(hi.m)}), lowest sales: ${items[items.length-1].name}.`}
 function c2b(a){
   const W=600,m={l:62,r:70,t:6,b:26},rh=34;const ys=[...state.years].sort();
   if(!a.length){put('c2b',{svg:'',table:''});document.getElementById('s2b').textContent='';return}
@@ -247,7 +246,7 @@ function c3(a){
   const all=groups.flatMap(g=>g.items.map(i=>({cat:g.head.split(' · ')[0],...i})));
   put('c3',{svg,table:tableHTML(['Category','Subcategory','Net sales','Profit','Margin','Share of profit'],all.map(i=>[i.cat,i.name,money(i.s),money(i.p),pct(i.m),pct(i.p/sum(a,'p'))]))});
   const top=[...all].sort((x,y)=>y.p-x.p)[0],lo=[...all].sort((x,y)=>x.p-y.p)[0];
-  document.getElementById('s3').textContent=`Most profit: ${top.name} (${pct(top.p/sum(a,'p'),0)} of total); least: ${lo.name} (${pct(lo.p/sum(a,'p'),1)}).`}
+  document.getElementById('s3').textContent=`Most profit: ${top.name} (${pct(top.p/sum(a,'p'),0)} of total), least: ${lo.name} (${pct(lo.p/sum(a,'p'),1)}).`}
 /* ---------- Q4 band columns ---------- */
 const BANDS=['0%','1-10%','11-20%','>20%'],BL={'0%':'No discount','1-10%':'1–10%','11-20%':'11–20%','>20%':'Over 20%'};
 function c4(a){
@@ -293,7 +292,7 @@ function c5(a){
   const items=[...group(a,'sg')].map(([k,v])=>({name:k,...st(v)})).sort((x,y)=>y.s-x.s);
   const svg=pairBars('c5',[{items}],600,{rowH:50,nameW:104,aria:'Net sales and profit by customer segment'});
   put('c5',{svg,table:tableHTML(['Segment','Net sales','Profit','Margin','Orders'],items.map(i=>[i.name,money(i.s),money(i.p),pct(i.m),i.n]))});
-  document.getElementById('s5').textContent=`${items[0].name} buys the most (${pct(items[0].s/sum(a,'s'),0)} of sales); lowest margin: ${[...items].sort((x,y)=>x.m-y.m)[0].name} (${pct([...items].sort((x,y)=>x.m-y.m)[0].m)}).`}
+  document.getElementById('s5').textContent=`${items[0].name} buys the most (${pct(items[0].s/sum(a,'s'),0)} of sales), lowest margin: ${[...items].sort((x,y)=>x.m-y.m)[0].name} (${pct([...items].sort((x,y)=>x.m-y.m)[0].m)}).`}
 
 /* ---------- tooltip ---------- */
 const tip=document.getElementById('tip');
